@@ -1,6 +1,6 @@
-from tasktrack import load_tasks, remove_task_by_number, save_tasks
+from tasktrack import add_task, load_tasks, remove_task, remove_task_by_number, save_tasks
 import pytest
-from tasktrack import remove_task_by_number
+
 @pytest.fixture
 def sample_tasks():
     return ["Study", "Exercise", "Shop"]
@@ -127,3 +127,52 @@ def test_load_tasks_returns_empty_list_for_empty_file(tmp_path):
 
     # Assert
     assert result == expected_tasks
+
+@pytest.mark.parametrize(
+    ("entered_task", "expected_tasks", "expected_message"),
+    [
+        ("  Study  ", ["Study"], "Task added successfully"),
+        ("   ", [], "Task cannot be empty."),
+    ],
+)
+def test_add_task_handles_valid_and_empty_input(
+    monkeypatch,
+    capsys,
+    entered_task,
+    expected_tasks,
+    expected_message,
+):
+    tasks = []
+    monkeypatch.setattr("builtins.input", lambda prompt: entered_task)
+
+    add_task(tasks)
+
+    assert tasks == expected_tasks
+    assert expected_message in capsys.readouterr().out
+
+@pytest.mark.parametrize(
+    ("selection", "expected_tasks", "expected_result", "expected_message"),
+    [
+        ("back", ["Study", "Exercise"], False, None),
+        ("abc", ["Study", "Exercise"], False, "Please enter a valid task number."),
+        ("1", ["Exercise"], True, "Removed task: Study"),
+    ],
+)
+def test_remove_task_handles_cancel_invalid_and_valid_selection(
+    monkeypatch,
+    capsys,
+    selection,
+    expected_tasks,
+    expected_result,
+    expected_message,
+):
+    tasks = ["Study", "Exercise"]
+    monkeypatch.setattr("builtins.input", lambda prompt: selection)
+
+    result = remove_task(tasks)
+
+    assert result is expected_result
+    assert tasks == expected_tasks
+    output = capsys.readouterr().out
+    if expected_message is not None:
+        assert expected_message in output
